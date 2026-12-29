@@ -2,18 +2,37 @@
 
 A real-time object detection app with a **Flask web UI** and **CLI**, built on OpenCV and the pretrained **YOLO11n** model from Ultralytics. Detect objects live from your webcam or uploaded video files directly in the browser.
 
+## Screenshots
+
+### Console (Light Mode)
+![Command Console - Light Mode](screenshots/console-light.png)
+
+### Console (Dark Mode)
+![Command Console - Dark Mode](screenshots/console-dark.png)
+
+### Saved Videos
+![Saved Videos](screenshots/videos-light.png)
+
+### Detection Classes (Dark Mode)
+![Detection Classes - Dark Mode](screenshots/classes-dark.png)
+
 ## Features
 
 - **Pretrained YOLO11n inference** — no training or custom dataset required (`models/yolo11n.pt` is included and auto-downloaded if missing)
 - **80 COCO classes** — detects common objects including `person`, `car`, `bus`, `bicycle`, `traffic light`, `stop sign`, `school bag`, `bottle`, `cup`, `laptop`, `cell phone`, `cat`, `dog`, and more
-- **Two web modes**:
-  - **Upload Video** — upload `.mp4`, `.avi`, `.mov`, `.mkv`, `.webm`, or `.m4v` files (up to 500 MB). Annotated frames stream back via MJPEG (`multipart/x-mixed-replace`) and loop until stopped.
-  - **Webcam** — captures frames in the browser, sends them to `POST /detect`, and renders annotated output with live per-class counts.
-- **Video library management** — list uploaded videos, inspect frame count/duration, replay, or delete them from the UI.
-- **Adjustable inference size** — switch between `320`, `416`, and `640` (`imgsz`) to balance speed and accuracy.
-- **Stable per-class colors** — each class gets a consistent color across bounding boxes, labels, and sidebar counters.
-- **Live counts & FPS** — sidebar displays detected classes with running totals (with a **Detected only / All classes** toggle).
-- **Optional CLI runner** — run detection directly in an OpenCV window with custom class filtering and confidence thresholds.
+- **Modern web UI workspace** — single-scroller inset shell with a collapsible sidebar rail (`252px` ↔ `74px`, mobile slide-over drawer), 3-column sticky top bar, and a PostHog-inspired light/dark theme (`#d3dac6` sage / `#111111` matte dark with `#cd8407` amber accents)
+- **Five integrated views**:
+  - **Console** — KPI summary cards (detected objects, inference FPS ring, saved videos, active classes ring), video selection/drag-and-drop upload, live counts, and inference viewport
+  - **Live Feed** — focused full-width stream viewport
+  - **Videos** — card-wrapped data table with search, format/status filters, size share gauges, pagination, **Inspect** metadata modal, and **Delete** confirmation modal
+  - **Classes** — searchable table of all COCO classes with live counts, status pills, gauges, pagination, and **Export CSV**
+  - **Settings** — switch inference resolution (`320`, `416`, `640` px via `POST /config`) and toggle Day/Night theme
+- **Command palette & motion** — `Ctrl/⌘ + K` shared-element morphing search across views, quick actions, videos, and classes; circular-ripple Day/Night theme toggle using the View Transitions API; respects `prefers-reduced-motion`
+- **Two inference backends**:
+  - **Video stream** — upload `.mp4`, `.avi`, `.mov`, `.mkv`, `.webm`, or `.m4v` files (up to 500 MB) and stream annotated frames via MJPEG (`multipart/x-mixed-replace`)
+  - **Frame API** — `POST /detect` annotates base64-encoded image frames and returns per-class counts
+- **Stable per-class colors** — each class gets a consistent color across bounding boxes, labels, and counters
+- **Optional CLI runner** — run detection directly in an OpenCV window with custom class filtering and confidence thresholds
 
 > **Notes on class labels:** Class `6` (`train`) is intentionally ignored (`IGNORE_CLASS_IDS = {6}`) to avoid false bus classifications at low resolution, and class `24` (`backpack`) is labeled `school bag`.
 
@@ -71,12 +90,30 @@ Open **http://127.0.0.1:6070** in your browser.
 
 The server binds to `0.0.0.0:6070` and warms up YOLO11n across the supported image sizes (`320`, `416`, `640`) in a background thread on startup.
 
+### Keyboard Shortcuts
+
+| Shortcut | Action |
+|----------|--------|
+| `Ctrl + K` / `⌘ + K` | Open or close the command palette |
+| `↑` / `↓` | Navigate search results |
+| `Enter` | Run selected command or open item |
+| `Escape` | Close command palette, modal, or mobile drawer |
+
+### Sample Test Videos
+
+You can drop any `.mp4` (or `.avi`, `.mov`, `.mkv`, `.webm`, `.m4v`) into `videos/` or upload via the UI. Two lightweight samples from Intel IoT DevKit work well for testing:
+
+```powershell
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/intel-iot-devkit/sample-videos/master/car-detection.mp4" -OutFile "videos\car-detection.mp4"
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/intel-iot-devkit/sample-videos/master/person-bicycle-car-detection.mp4" -OutFile "videos\person-bicycle-car-detection.mp4"
+```
+
 ## API Endpoints
 
 | Method   | Path                     | Purpose                                                                 |
 |----------|--------------------------|-------------------------------------------------------------------------|
 | `GET`    | `/`                      | Web UI                                                                  |
-| `POST`   | `/upload`                | Upload a video file (max 500 MB) and return the stream URL              |
+| `POST`   | `/api/upload`            | Upload a video file (max 500 MB) and return the stream URL              |
 | `GET`    | `/api/videos`            | List uploaded videos                                                    |
 | `GET`    | `/api/video-info/<name>` | Get frame count and duration for an uploaded video                      |
 | `DELETE` | `/api/videos?name=...`   | Delete an uploaded video                                                |
